@@ -1,4 +1,10 @@
-What it does
+# 🔋 LiPo Charger Settings
+
+**Open the dashboard: https://jstougard17-jpg.github.io/lipo-charger/**
+
+A free, single-page dashboard for RC hobbyists. Pick your battery and it gives you the numbers to enter on your charger. It works on phones and PCs, there's nothing to install, and nothing you enter leaves your device.
+
+## What it does
 
 - **Settings calculator**: choose LiPo, LiHV, LiFe, Li-ion or NiMH, the cell count, capacity, charge rate and mode. It shows:
   - charge current, and the voltage to charge to
@@ -14,4 +20,4 @@ What it does
 
 ## ⚠️ Use at your own risk
 
-This is general guidance for typical hobby chargers (ISDT, ToolkitRC, SkyRC, HOTA and similar). Always check the numbers against your battery's label and your charger's manual, and follow those where they differ. **Never leave a charging pack unattended.
+This is general guidance for typical hobby chargers (ISDT, ToolkitRC, SkyRC, HOTA and similar). Always check the numbers against your battery's label and your charger's manual, and follow those where they differ. **Never leave a charging pack unattended.**
