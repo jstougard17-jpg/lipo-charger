@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>LiPo Charger Settings</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121420"/><stop offset="1" stop-color="#07070b"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.18" cy="0.12" r="0.7">
+      <stop offset="0" stop-color="#2bc8e8" stop-opacity="0.38"/><stop offset="1" stop-color="#2bc8e8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.92" cy="0.95" r="0.6">
+      <stop offset="0" stop-color="#7a5cff" stop-opacity="0.30"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ff5e4"/><stop offset="0.5" stop-color="#2fd3c0"/><stop offset="1" stop-color="#3b8cf5"/>
+    </linearGradient>
+    <linearGradient id="cell" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#2bc8e8" stop-opacity="0.95"/><stop offset="1" stop-color="#9df3ee" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9fbf6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glowA)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glowB)"/>
+  <rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="6"/>
+
+  <!-- battery: three cells (a 3S pack) -->
+  <rect x="88" y="168" width="304" height="176" rx="38" fill="#2bc8e8" fill-opacity="0.07" stroke="url(#neon)" stroke-width="20"/>
+  <rect x="400" y="216" width="30" height="80" rx="11" fill="url(#neon)"/>
+  <rect x="120" y="198" width="72" height="116" rx="14" fill="url(#cell)"/>
+  <rect x="204" y="198" width="72" height="116" rx="14" fill="url(#cell)"/>
+  <rect x="288" y="198" width="72" height="116" rx="14" fill="url(#cell)" fill-opacity="0.45"/>
+
+  <!-- charging bolt -->
+  <path d="M272 120 L182 278 H242 L220 396 L320 226 H260 Z" fill="url(#bolt)" stroke="#07070b" stroke-width="14"
+        stroke-linejoin="round" paint-order="stroke"/>
+</svg>
