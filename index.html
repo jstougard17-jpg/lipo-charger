@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiPo Charger Settings</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+  --accent-wash: #cde2fb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+    --accent-wash: #184f95;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface-1: #1a1a19;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  --accent-wash: #184f95;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.sub { color: var(--text-secondary); margin: 0; }
+button.theme { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring);
+  border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.card { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 12px; padding: 18px; margin-top: 16px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+select, input { font: inherit; font-size: 14px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--page); color: var(--text-primary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { background: var(--page); border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); }
+.tile .v { font-size: 26px; font-weight: 700; margin-top: 2px; }
+.tile .n { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.status { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--ring); background: var(--page); }
+.status .ico { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  font-weight: 800; font-size: 13px; color: #fff; }
+.status.good .ico { background: var(--good); } .status.warn .ico { background: var(--warning); color: #0b0b0b; }
+.status.crit .ico { background: var(--critical); }
+.status b { display: block; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.sel td { background: var(--accent-wash); }
+tbody tr.click { cursor: pointer; } tbody tr.click:hover td { background: var(--grid); }
+.mode-name { font-weight: 700; }
+.pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--axis); color: var(--text-secondary); margin-left: 4px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring);
+  border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); display: none; z-index: 10; }
+ul.safety { margin: 0; padding-left: 18px; } ul.safety li { margin: 4px 0; }
+.foot { color: var(--muted); font-size: 12px; margin-top: 16px; }
+.card, .grid2 > * { min-width: 0; }
+.tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tscroll table { min-width: 560px; }
+.tscroll.wide table { min-width: 760px; }
+.disclaimer { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--ring);
+  background: var(--surface-1); color: var(--text-secondary); font-size: 13px; }
+.disclaimer b { color: var(--text-primary); }
+.hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.scrollnote { display: none; color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+@media (max-width: 600px) {
+  .viz-root { padding: 12px; }
+  .card { padding: 14px; }
+  h1 { font-size: 21px; }
+  .controls { grid-template-columns: 1fr 1fr; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { padding: 10px; }
+  .tile .v { font-size: 21px; }
+  .viz-root .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>LiPo Charger Settings</h1>
+      <p class="sub">Pick your pack and mode. The dashboard gives you the numbers to enter on the charger.</p>
+    </div>
+    <button class="theme" id="themeBtn" type="button">Toggle dark mode</button>
+  </header>
+  <p class="disclaimer"><b>Use at your own risk.</b> These are general guidelines. Check every number against your battery's label and your charger's manual, and follow them where they differ. Never leave a charging pack unattended.</p>
+
+  <!-- ===================== calculator ===================== -->
+  <section class="card">
+    <h2>Settings calculator</h2>
+    <div class="controls">
+      <label>Chemistry
+        <select id="chem"></select></label>
+      <label>Cells (S)
+        <select id="cells"></select></label>
+      <label>Capacity (mAh)
+        <input id="cap" type="number" min="100" max="30000" step="50" value="5000"></label>
+      <label>Charge rate (C)
+        <select id="crate">
+          <option value="0.5">0.5C (gentle)</option>
+          <option value="1" selected>1C (standard)</option>
+          <option value="2">2C (pack must allow it)</option>
+          <option value="3">3C (pack must allow it)</option>
+        </select></label>
+      <label>Mode
+        <select id="mode"></select></label>
+      <label>Charger max power (W)
+        <input id="watts" type="number" min="10" max="2000" step="10" value="100"></label>
+      <label>Charger max current (A)
+        <input id="amps" type="number" min="1" max="60" step="1" value="10"></label>
+    </div>
+
+    <div class="tiles" id="tiles"></div>
+    <div id="status"></div>
+  </section>
+
+  <!-- ===================== parallel charging ===================== -->
+  <section class="card" id="parCard">
+    <h2>Parallel charging</h2>
+    <p class="sub" style="margin-bottom:12px">Charging several identical packs at once on a parallel board. Uses the pack, charge rate and charger limits from the calculator above.</p>
+    <div class="controls" style="max-width:420px">
+      <label>Number of packs on the board
+        <select id="par"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    </div>
+    <div class="tiles" id="parTiles"></div>
+    <div id="parStatus"></div>
+    <h2 style="font-size:14px;margin-top:16px">Parallel charging rules</h2>
+    <ul class="safety">
+      <li><b>Same chemistry and same cell count only.</b> Never mix a 3S and a 4S pack on one board.</li>
+      <li><b>Check the voltages first.</b> Every pack should be within about 0.1 V per cell of the others before you connect them, or current rushes from the fuller pack into the emptier one. Storage-charge them individually first if they differ.</li>
+      <li><b>Plug in every balance lead</b> as well as every main lead, and use a board with fuses.</li>
+      <li><b>Connect the packs to the board before the board goes to the charger</b>, and unplug the board from the charger first when you're done.</li>
+      <li><b>Enter the combined capacity</b> on the charger if it asks for capacity, and the combined current.</li>
+      <li><b>Don't parallel-charge NiMH packs</b>, or any pack that's puffy or damaged.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== over-voltage ===================== -->
+  <section class="card" id="ov">
+    <h2>Over-voltage: what to do</h2>
+    <p class="sub" style="margin-bottom:12px">For lithium packs (LiPo, LiHV, LiFe, Li-ion). NiMH packs don't have a per-cell over-voltage limit; if one gets hot while charging, stop the charge.</p>
+    <div class="controls" style="max-width:620px">
+      <label>Chemistry
+        <select id="ovChem"></select></label>
+      <label>Highest cell voltage measured (V)
+        <input id="ovV" type="number" min="2" max="5" step="0.01" placeholder="e.g. 4.27"></label>
+      <label>Pack puffy, hot or smelly?
+        <select id="ovPuff"><option value="0">No</option><option value="1">Yes</option></select></label>
+    </div>
+    <div id="ovStatus"></div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div>
+        <h2 style="font-size:14px">Levels (per cell, above the chemistry's full voltage)</h2>
+        <p class="scrollnote">Swipe the table sideways to see all of it.</p>
+        <div class="tscroll"><table>
+          <thead><tr><th>Level</th><th class="num">Over full by</th><th class="num" id="ovColHdr">LiPo example</th><th>What to do</th></tr></thead>
+          <tbody id="ovLevels"></tbody>
+        </table></div>
+      </div>
+      <div>
+        <h2 style="font-size:14px">Step by step, any time a pack is over-charged</h2>
+        <ol class="safety" style="padding-left:20px">
+          <li><b>Stop charging and unplug</b> the main and balance leads.</li>
+          <li><b>Move the pack</b> into a LiPo bag, metal box or onto concrete, away from anything that burns.</li>
+          <li><b>Watch it for 15–30 minutes</b> for swelling, heat, hissing or a sweet chemical smell.</li>
+          <li><b>Measure every cell</b> with a cell checker or the charger's cell-voltage screen, and enter the highest one above.</li>
+          <li><b>Bring it down</b>: run the charger's <b>Storage</b> mode set to the <b>correct</b> chemistry and cell count, at a low current (0.5C or less).</li>
+          <li><b>Find the cause</b> (list below) before you charge it again.</li>
+        </ol>
+        <p style="margin:10px 0 0"><b>If it's smoking, hissing or on fire:</b> don't touch it. Keep everyone away, let it burn out on a non-flammable surface and call the fire service if anything nearby could catch.</p>
+      </div>
+    </div>
+
+    <h2 style="font-size:14px;margin-top:16px">Common causes and fixes</h2>
+    <p class="scrollnote">Swipe the table sideways to see all of it.</p>
+    <div class="tscroll"><table>
+      <thead><tr><th>Charger message or symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><b>Pack charged too high</b></td><td>Wrong chemistry set, for example LiHV (4.35 V) on a normal LiPo (4.20 V).</td><td>Set the chemistry to match the label. Save a profile for each pack type.</td></tr>
+        <tr><td><b>"Cell count error" / one cell much higher</b></td><td>Wrong cell count (4S set for a 3S pack), or charging without the balance lead.</td><td>Always plug in the balance lead and check the S count on screen before Start.</td></tr>
+        <tr><td><b>"Cell over voltage" / "Balance error"</b></td><td>Loose or damaged balance lead or plug, or a failing cell that drifts.</td><td>Check the balance plug and wires. If one cell keeps running high, retire the pack.</td></tr>
+        <tr><td><b>"Input over voltage" / "DC in high"</b></td><td>The <i>power supply</i> is above the charger's input range. The battery isn't the problem.</td><td>Use a supply inside the charger's input range (often 10–30 V DC). Check the PSU's voltage switch.</td></tr>
+        <tr><td><b>Pack reads high after sitting</b></td><td>Normal: a just-charged pack reads about 0.01–0.03 V high while it settles.</td><td>Nothing to do if it's within 0.05 V of full.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ===================== modes + voltages ===================== -->
+  <div class="grid2">
+    <section class="card">
+      <h2>Charger modes</h2>
+      <p class="scrollnote">Swipe the table sideways to see all of it.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Mode</th><th>What it does</th><th>Use it when</th></tr></thead>
+        <tbody id="modesBody"></tbody>
+      </table></div>
+      <p class="foot">Click a row to use that mode in the calculator.</p>
+    </section>
+
+    <section class="card">
+      <h2>Voltage per cell by chemistry</h2>
+      <div class="legend">
+        <span><i style="background:var(--series-1)"></i>Discharge cut-off</span>
+        <span><i style="background:var(--series-2)"></i>Storage</span>
+        <span><i style="background:var(--series-3)"></i>Full charge</span>
+      </div>
+      <svg id="vchart" width="100%" viewBox="0 0 520 230" role="img" aria-label="Per-cell voltages for each chemistry"></svg>
+      <p class="hint" id="nimhChartNote">NiMH isn't on the chart because its voltages are much lower (about 1.0–1.45 V per cell). Its numbers are in the table below.</p>
+      <div class="tscroll"><table style="margin-top:8px">
+        <thead><tr><th>Chemistry</th><th class="num">Cut-off</th><th class="num">Nominal</th><th class="num">Storage</th><th class="num">Full</th></tr></thead>
+        <tbody id="chemBody"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <!-- ===================== common packs ===================== -->
+  <section class="card">
+    <h2>Common pack sizes (LiPo, 1C)</h2>
+    <p class="scrollnote">Swipe the table sideways to see all of it.</p>
+    <div class="tscroll wide"><table>
+      <thead><tr><th>Pack</th><th>Typical use</th><th class="num">Nominal</th><th class="num">Full charge</th><th class="num">Storage</th><th class="num">Cut-off</th><th class="num">1C current</th><th class="num">Power at 1C</th><th class="num">Energy</th></tr></thead>
+      <tbody id="packsBody"></tbody>
+    </table></div>
+    <p class="foot">Click a row to load it into the calculator.</p>
+  </section>
+
+  <!-- ===================== safety ===================== -->
+  <section class="card">
+    <h2>Safety checklist</h2>
+    <ul class="safety">
+      <li><b>Always balance charge</b> (or storage charge) through the balance lead. Plain "Charge" doesn't even out the cells.</li>
+      <li><b>Double-check the cell count</b> on the charger before you press Start. Charging a 3S pack set to 4S is how fires happen.</li>
+      <li><b>Never charge unattended</b>, and charge in a LiPo bag or a metal box away from anything that burns.</li>
+      <li><b>Don't charge a puffy, dented or hot pack.</b> Let a pack cool to room temperature after use before charging it.</li>
+      <li><b>Don't charge a cold pack.</b> Charge between about 10 and 40 °C (50–104 °F). After a cold day at the track or field, bring packs indoors and let them warm up for an hour first. Charging a cold LiPo can damage it permanently.</li>
+      <li><b>Only go above 1C</b> if the label gives a charge rating (for example "5C charge"). If it doesn't say, use 1C.</li>
+      <li><b>Store packs at storage voltage</b> if you won't use them within 2–3 days. Full packs left sitting lose life and can swell.</li>
+      <li><b>Don't run packs below the cut-off.</b> Below about 3.0 V per cell a LiPo can be permanently damaged. Most chargers refuse to charge it.</li>
+    </ul>
+  </section>
+
+  <p class="foot">General guidance for typical hobby chargers (ISDT, ToolkitRC, SkyRC, HOTA and similar). Use at your own risk: always follow your battery's label and your charger's manual where they differ. Works offline once opened; nothing you enter leaves your device. Updated December 2026.</p>
+</div>
+<div id="tip"></div>
+</div>
+
+<script>
+const CHEM = {
+  LiPo:   { name: "LiPo",           cut: 3.30, nom: 3.70, sto: 3.85, full: 4.20, note: "Most RC packs" },
+  LiHV:   { name: "LiHV (HV LiPo)", cut: 3.30, nom: 3.80, sto: 3.85, full: 4.35, note: "Label says HV / 4.35 V" },
+  LiFe:   { name: "LiFe (LiFePO4)", cut: 2.80, nom: 3.30, sto: 3.30, full: 3.60, note: "Receiver / transmitter packs" },
+  LiIon:  { name: "Li-ion",         cut: 3.00, nom: 3.60, sto: 3.75, full: 4.20, note: "18650 / 21700 cells" },
+  NiMH:   { name: "NiMH",           cut: 1.00, nom: 1.20, sto: 1.20, full: 1.45, note: "Older car packs, receiver packs (6-cell = 7.2 V)", nimh: true },
+};
+// NiMH has no balance lead and is charged by peak detection, so only these modes apply
+const NIMH_MODES = ["charge", "discharge", "cycle"];
+const MODES = {
+  balance:  { name: "Balance charge", tag: "Recommended", what: "Charges to full and evens out every cell through the balance lead.", when: "Every normal charge before you run the pack." },
+  charge:   { name: "Charge", tag: "", what: "Charges through the main lead only, without balancing the cells.", when: "Rarely. Only if the pack has no balance lead." },
+  fast:     { name: "Fast charge", tag: "", what: "Cuts the slow last stage short, so it stops at about 90–95% full.", when: "You need the pack quickly and can live with a bit less run time." },
+  storage:  { name: "Storage", tag: "Recommended", what: "Charges or discharges each cell to storage voltage, then stops.", when: "The pack won't be used for 2+ days, or before shipping or air travel." },
+  discharge:{ name: "Discharge", tag: "", what: "Drains the pack down to the cut-off voltage at a low current.", when: "Testing capacity, or before disposing of a pack." },
+  cycle:    { name: "Cycle", tag: "", what: "Repeats charge and discharge to measure or wake up a pack.", when: "Checking an old pack's real capacity. Not for routine use." },
+};
+const PACKS = [
+  { s: 1, mah: 450,  use: "Micro quad / tiny drone" },
+  { s: 2, mah: 1100, use: "Receiver pack (LiPo)" },
+  { s: 2, mah: 2200, use: "1/18–1/16 cars" },
+  { s: 2, mah: 5000, use: "1/10 cars and trucks" },
+  { s: 3, mah: 2200, use: "Park flyer planes" },
+  { s: 3, mah: 5000, use: "1/10 bashers, boats" },
+  { s: 4, mah: 1500, use: "5-inch FPV quad" },
+  { s: 4, mah: 5000, use: "1/8 buggy / truggy" },
+  { s: 6, mah: 5000, use: "1/8 monster trucks, large planes" },
+  { s: 6, mah: 8000, use: "1/5 electric, large heli" },
+];
+const $ = id => document.getElementById(id);
+const f = (n, d = 2) => Number(n).toFixed(d);
+
+for (const [k, c] of Object.entries(CHEM)) $("chem").add(new Option(c.name, k));
+for (const s of [1,2,3,4,5,6,7,8,10,12]) $("cells").add(new Option(s + "S", s, s === 3, s === 3));
+for (const [k, m] of Object.entries(MODES)) $("mode").add(new Option(m.name, k));
+
+let lastNimh = null;
+function syncModes(nimh) {
+  if (nimh === lastNimh) return;
+  lastNimh = nimh;
+  for (const o of $("mode").options) o.disabled = nimh && !NIMH_MODES.includes(o.value);
+  if (nimh && !NIMH_MODES.includes($("mode").value)) $("mode").value = "charge";
+  if (!nimh && $("mode").value === "charge") $("mode").value = "balance";
+  $("cells").options[0].text = nimh ? "1 cell" : "1S";
+  for (const o of $("cells").options) o.text = nimh ? `${o.value} cells (${f(o.value * 1.2, 1)} V)` : `${o.value}S`;
+}
+
+function calc() {
+  const c = CHEM[$("chem").value], s = +$("cells").value, cap = Math.max(+$("cap").value || 0, 0);
+  syncModes(!!c.nimh);
+  const C = +$("crate").value, mode = $("mode").value;
+  if (c.nimh) return calcNimh(c, s, cap, C, mode);
+  const maxW = +$("watts").value || 0, maxA = +$("amps").value || 0;
+  let amps = cap / 1000 * C;
+  const wantAmps = amps;
+  let target = c.full, label = "Charge to";
+  if (mode === "storage") { target = c.sto; label = "Stops at"; }
+  if (mode === "discharge") { target = c.cut; label = "Discharges to"; }
+  if (mode === "fast") { label = "Charge to (~90–95%)"; }
+  if (mode === "cycle") { label = "Charge to / discharge to"; }
+  const packFull = c.full * s;
+  // power the charger needs at the end of charge (highest voltage)
+  let watts = amps * packFull;
+  let limitedBy = "";
+  if (maxA && amps > maxA) { amps = maxA; limitedBy = "current"; }
+  if (maxW && amps * packFull > maxW) { amps = maxW / packFull; limitedBy = "power"; }
+  watts = amps * packFull;
+  const dischargeA = Math.min(cap / 1000 * 0.5, 10 / (c.nom * s)); // hobby chargers discharge at about 5–15 W
+  const hours = amps > 0 ? (cap / 1000) / amps * 1.15 + 0.1 : 0;   // CC + CV tail + balancing allowance
+  const wh = cap / 1000 * c.nom * s;
+
+  const tiles = [
+    { k: "Chemistry / cells", v: `${c.name.split(" ")[0]} ${s}S`, n: `${cap} mAh • ${f(wh,1)} Wh` },
+    { k: "Charge current", v: mode === "discharge" ? `~${f(Math.min(dischargeA, cap/1000), 1)} A` : `${f(amps,1)} A`,
+      n: mode === "discharge" ? "Discharge rate; most chargers cap discharge at about 5–15 W" : `${C}C of ${cap} mAh${limitedBy ? ` • limited by charger ${limitedBy}` : ""}` },
+    { k: label, v: mode === "cycle" ? `${f(c.full*s)} / ${f(c.cut*s)} V` : `${f(target * s)} V`,
+      n: mode === "cycle" ? `${f(c.full)} / ${f(c.cut)} V per cell` : `${f(target)} V per cell` },
+    { k: "Storage voltage", v: `${f(c.sto * s)} V`, n: `${f(c.sto)} V per cell` },
+    { k: "Nominal voltage", v: `${f(c.nom * s, 1)} V`, n: `${f(c.nom)} V per cell (label voltage)` },
+    { k: "Discharge cut-off", v: `${f(c.cut * s)} V`, n: `${f(c.cut)} V per cell, minimum` },
+    { k: "Charger power needed", v: `${Math.round(watts)} W`, n: maxW ? `of ${maxW} W available` : "" },
+    { k: "Time from empty", v: mode === "storage" || mode === "discharge" || mode === "cycle" ? "—" : `~${hours >= 1 ? f(hours,1) + " h" : Math.round(hours*60) + " min"}`,
+      n: mode === "fast" ? "Fast mode finishes sooner" : "Balance charge, approximate" },
+  ];
+  $("tiles").innerHTML = tiles.map(t => `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="n">${t.n}</div></div>`).join("");
+
+  // status message
+  let st;
+  if (mode === "charge") st = ["warn", "!", "Charge mode doesn't balance the cells", "Use Balance charge whenever the pack has a balance lead."];
+  else if (C > 1) st = ["warn", "!", `${C}C is only safe if the pack is rated for it`, "Check the label for a charge rating, for example \"5C charge\". If it isn't listed, use 1C."];
+  else if (limitedBy) st = ["warn", "!", `The charger's ${limitedBy} limit slows this charge`, `You asked for ${f(wantAmps,1)} A, but the charger can only give about ${f(amps,1)} A at ${f(packFull,1)} V. Charging takes longer, which is safe.`];
+  else st = ["good", "✓", "These settings are within normal limits", `Set the charger to ${c.name.split(" ")[0]}, ${s}S, ${f(amps,1)} A, ${MODES[mode].name}. Confirm the cell count on screen before you start.`];
+  $("status").innerHTML = `<div class="status ${st[0]}"><div class="ico" aria-hidden="true">${st[1]}</div><div><b>${st[2]}</b>${st[3]}</div></div>`;
+  highlight(s, cap, mode);
+  parCalc({ c, s, cap, C, maxW, maxA });
+}
+
+function calcNimh(c, s, cap, C, mode) {
+  const maxW = +$("watts").value || 0, maxA = +$("amps").value || 0;
+  let amps = cap / 1000 * C, limitedBy = "";
+  const wantAmps = amps, peakV = c.full * s;
+  if (maxA && amps > maxA) { amps = maxA; limitedBy = "current"; }
+  if (maxW && amps * peakV > maxW) { amps = maxW / peakV; limitedBy = "power"; }
+  const hours = amps > 0 ? (cap / 1000) / amps * 1.3 : 0;   // NiMH needs ~130% of capacity put in
+  const wh = cap / 1000 * c.nom * s;
+  const tiles = [
+    { k: "Chemistry / cells", v: `NiMH ${s} cells`, n: `${cap} mAh • ${f(wh,1)} Wh` },
+    { k: mode === "discharge" ? "Discharge current" : "Charge current", v: mode === "discharge" ? `~${f(Math.min(cap/1000*0.5, 10/(c.nom*s)),1)} A` : `${f(amps,1)} A`,
+      n: mode === "discharge" ? "Most chargers cap discharge at about 5–15 W" : `${C}C of ${cap} mAh${limitedBy ? ` • limited by charger ${limitedBy}` : ""}` },
+    { k: "Charger stops at", v: `~${f(peakV,1)} V`, n: "The charger detects the voltage peak (delta-V), about 1.4–1.5 V per cell" },
+    { k: "Delta-peak setting", v: "5 mV/cell", n: "Typical default. Raise it only if the charger stops too early" },
+    { k: "Nominal voltage", v: `${f(c.nom * s, 1)} V`, n: `${f(c.nom)} V per cell (label voltage)` },
+    { k: "Discharge cut-off", v: `${f(c.cut * s, 1)} V`, n: "1.0 V per cell (0.9 V absolute minimum)" },
+    { k: "Charger power needed", v: `${Math.round(amps * peakV)} W`, n: maxW ? `of ${maxW} W available` : "" },
+    { k: "Time from empty", v: mode === "charge" ? `~${hours >= 1 ? f(hours,1) + " h" : Math.round(hours*60) + " min"}` : "—", n: "NiMH needs about 130% of its capacity put back" },
+  ];
+  $("tiles").innerHTML = tiles.map(t => `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="n">${t.n}</div></div>`).join("");
+  let st;
+  if (C > 1) st = ["warn", "!", `${C}C is too fast for most NiMH packs`, "Use 1C or less unless the pack's maker says otherwise. Fast NiMH charging makes packs hot."];
+  else if (limitedBy) st = ["warn", "!", `The charger's ${limitedBy} limit slows this charge`, `You asked for ${f(wantAmps,1)} A, but the charger can only give about ${f(amps,1)} A. Charging takes longer, which is safe.`];
+  else st = ["good", "✓", "These settings are within normal limits", `Set the charger to NiMH, ${f(amps,1)} A, ${MODES[mode].name}. NiMH has no balance lead and no storage voltage: store it about half charged, and top it up before use because it self-discharges.`];
+  $("status").innerHTML = `<div class="status ${st[0]}"><div class="ico" aria-hidden="true">${st[1]}</div><div><b>${st[2]}</b>${st[3]}</div></div>`;
+  highlight(s, cap, mode);
+  parCalc({ c, s, cap, C, maxW, maxA });
+}
+
+function parCalc({ c, s, cap, C, maxW, maxA }) {
+  const n = +$("par").value;
+  if (c.nimh) {
+    $("parTiles").innerHTML = "";
+    $("parStatus").innerHTML = `<div class="status crit"><div class="ico" aria-hidden="true">✕</div><div><b>Don't parallel-charge NiMH packs</b>NiMH chargers detect full charge from one pack's voltage peak, which doesn't work with packs joined together. Charge NiMH packs one at a time.</div></div>`;
+    return;
+  }
+  const totalCap = cap * n, fullV = c.full * s;
+  let amps = totalCap / 1000 * C, limitedBy = "";
+  const want = amps;
+  if (maxA && amps > maxA) { amps = maxA; limitedBy = "current"; }
+  if (maxW && amps * fullV > maxW) { amps = maxW / fullV; limitedBy = "power"; }
+  const effC = totalCap ? amps / (totalCap / 1000) : 0;
+  const hours = amps > 0 ? (totalCap / 1000) / amps * 1.15 + 0.1 : 0;
+  const tiles = [
+    { k: "Combined capacity", v: `${totalCap.toLocaleString()} mAh`, n: `${n} × ${cap} mAh ${c.name.split(" ")[0]} ${s}S` },
+    { k: "Set the charger to", v: `${f(amps,1)} A`, n: limitedBy ? `wanted ${f(want,1)} A • limited by charger ${limitedBy}` : `${C}C of the combined capacity` },
+    { k: "Each pack gets", v: `${f(amps / n,1)} A`, n: `${f(effC,2)}C per pack` },
+    { k: "Charger power needed", v: `${Math.round(want * fullV)} W`, n: maxW ? `${maxW} W available` : "" },
+    { k: "Time from empty", v: `~${hours >= 1 ? f(hours,1) + " h" : Math.round(hours*60) + " min"}`, n: "Balance charge, approximate" },
+    { k: "Max difference before connecting", v: `${f(0.1 * s, 1)} V`, n: "between packs (0.1 V per cell)" },
+  ];
+  $("parTiles").innerHTML = tiles.map(t => `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="n">${t.n}</div></div>`).join("");
+  const st = limitedBy
+    ? ["warn", "!", `Your charger can't charge ${n} of these packs at ${C}C`, `It tops out at about ${f(amps,1)} A here, so each pack charges at ${f(effC,2)}C instead. That's safe, just slower. A bigger charger or fewer packs would speed it up.`]
+    : ["good", "✓", `Your charger can handle ${n} packs at ${C}C`, `Set ${c.name.split(" ")[0]}, ${s}S, ${f(amps,1)} A, Balance charge, after checking every pack is within ${f(0.1 * s, 1)} V of the others.`];
+  $("parStatus").innerHTML = `<div class="status ${st[0]}"><div class="ico" aria-hidden="true">${st[1]}</div><div><b>${st[2]}</b>${st[3]}</div></div>`;
+}
+
+function highlight(s, cap, mode) {
+  document.querySelectorAll("#modesBody tr").forEach(r => r.classList.toggle("sel", r.dataset.k === mode));
+  document.querySelectorAll("#chemBody tr").forEach(r => r.classList.toggle("sel", r.dataset.k === $("chem").value));
+  document.querySelectorAll("#packsBody tr").forEach(r => r.classList.toggle("sel",
+    $("chem").value === "LiPo" && +r.dataset.s === s && +r.dataset.mah === cap));
+}
+
+// tables
+$("modesBody").innerHTML = Object.entries(MODES).map(([k, m]) =>
+  `<tr class="click" data-k="${k}"><td><span class="mode-name">${m.name}</span>${m.tag ? `<br><span class="pill">${m.tag}</span>` : ""}</td><td>${m.what}</td><td>${m.when}</td></tr>`).join("");
+$("chemBody").innerHTML = Object.entries(CHEM).map(([k, c]) =>
+  `<tr class="click" data-k="${k}"><td>${c.name}<br><span style="color:var(--muted);font-size:12px">${c.note}</span></td><td class="num">${f(c.cut)} V</td><td class="num">${f(c.nom)} V</td><td class="num">${c.nimh ? "~half charged" : f(c.sto) + " V"}</td><td class="num">${c.nimh ? "~" : ""}${f(c.full)} V</td></tr>`).join("");
+const L = CHEM.LiPo;
+$("packsBody").innerHTML = PACKS.map(p => {
+  const a = p.mah / 1000;
+  return `<tr class="click" data-s="${p.s}" data-mah="${p.mah}"><td><b>${p.s}S ${p.mah} mAh</b></td><td>${p.use}</td>
+    <td class="num">${f(L.nom*p.s,1)} V</td><td class="num">${f(L.full*p.s)} V</td><td class="num">${f(L.sto*p.s)} V</td>
+    <td class="num">${f(L.cut*p.s)} V</td><td class="num">${f(a,1)} A</td><td class="num">${Math.round(a*L.full*p.s)} W</td><td class="num">${f(a*L.nom*p.s,1)} Wh</td></tr>`;
+}).join("");
+
+$("modesBody").addEventListener("click", e => { const r = e.target.closest("tr"); if (r) { $("mode").value = r.dataset.k; calc(); } });
+$("chemBody").addEventListener("click", e => { const r = e.target.closest("tr"); if (r) { $("chem").value = r.dataset.k; calc(); } });
+$("packsBody").addEventListener("click", e => { const r = e.target.closest("tr"); if (!r) return;
+  $("chem").value = "LiPo"; $("cells").value = r.dataset.s; $("cap").value = r.dataset.mah; calc();
+  window.scrollTo({ top: 0, behavior: "smooth" }); });
+["chem","cells","cap","crate","mode","watts","amps"].forEach(id => $(id).addEventListener("input", calc));
+
+// voltage chart: one row per chemistry, range bar from cut-off to full, three markers
+(function chart() {
+  const svg = $("vchart"), W = 520, ml = 118, mr = 20, mt = 10, rowH = 46;
+  const x0 = 2.6, x1 = 4.45, X = v => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
+  let h = "";
+  for (let v = 2.6; v <= 4.41; v += 0.2) {
+    const x = X(v);
+    h += `<line x1="${x}" x2="${x}" y1="${mt}" y2="${mt + rowH*4}" stroke="var(--grid)" stroke-width="1"/>`;
+    h += `<text x="${x}" y="${mt + rowH*4 + 16}" text-anchor="middle" fill="var(--muted)">${v.toFixed(1)}</text>`;
+  }
+  h += `<text x="${(ml + W - mr)/2}" y="${mt + rowH*4 + 32}" text-anchor="middle" fill="var(--muted)">volts per cell</text>`;
+  const keys = [["cut","Cut-off","var(--series-1)"],["sto","Storage","var(--series-2)"],["full","Full","var(--series-3)"]];
+  Object.values(CHEM).filter(c => !c.nimh).forEach((c, i) => {
+    const y = mt + i * rowH + rowH / 2;
+    h += `<text x="${ml - 10}" y="${y + 4}" text-anchor="end" fill="var(--text-primary)">${c.name.split(" ")[0]}</text>`;
+    h += `<line x1="${X(c.cut)}" x2="${X(c.full)}" y1="${y}" y2="${y}" stroke="var(--axis)" stroke-width="4" stroke-linecap="round"/>`;
+    keys.forEach(([k, name, col], j) => {
+      const cx = X(c[k]);
+      h += `<circle cx="${cx}" cy="${y}" r="6" fill="${col}" stroke="var(--surface-1)" stroke-width="2"/>`;
+      h += `<circle class="hit" cx="${cx}" cy="${y}" r="12" fill="transparent" data-t="${c.name}: ${name} ${c[k].toFixed(2)} V per cell"/>`;
+      if (i === 0) h += `<text x="${cx}" y="${y - 11}" text-anchor="middle" fill="var(--text-secondary)" font-size="11">${name}</text>`;
+    });
+  });
+  svg.innerHTML = h;
+  const tip = $("tip");
+  svg.addEventListener("mousemove", e => { const t = e.target.dataset && e.target.dataset.t;
+    if (t) { tip.textContent = t; tip.style.display = "block"; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 12 + "px"; }
+    else tip.style.display = "none"; });
+  svg.addEventListener("mouseleave", () => tip.style.display = "none");
+})();
+
+// ---------------- over-voltage checker
+for (const [k, c] of Object.entries(CHEM)) if (!c.nimh) $("ovChem").add(new Option(c.name, k));
+const OV = [
+  { lvl: "Normal",   cls: "good", ico: "✓", lo: -9,   hi: 0.05, do: "Fine. A fresh pack reads slightly high while it settles. Use it, or storage-charge it if you won't use it soon." },
+  { lvl: "Caution",  cls: "warn", ico: "!", lo: 0.05, hi: 0.15, do: "Don't charge it again. Storage-discharge it now at a low current, then watch it for swelling for a day. It's usually fine to use afterwards." },
+  { lvl: "Danger",   cls: "crit", ico: "✕", lo: 0.15, hi: 9,    do: "Don't use it. Keep it in a fire-safe place, discharge it slowly with Storage or Discharge mode, and check it for puffing. If it swells or heats up, retire and recycle it." },
+];
+function ovLevelsTable() {
+  const c = CHEM[$("ovChem").value];
+  $("ovColHdr").textContent = `${c.name.split(" ")[0]} example`;
+  $("ovLevels").innerHTML = OV.map(o => {
+    const range = o.lo < 0 ? `up to +${f(o.hi)} V` : o.hi > 5 ? `more than +${f(o.lo)} V` : `+${f(o.lo)} to +${f(o.hi)} V`;
+    const ex = o.lo < 0 ? `≤ ${f(c.full + o.hi)} V` : o.hi > 5 ? `> ${f(c.full + o.lo)} V` : `${f(c.full + o.lo)}–${f(c.full + o.hi)} V`;
+    return `<tr><td><span class="status ${o.cls}" style="display:inline-flex;margin:0;padding:2px 8px 2px 4px;gap:6px;align-items:center"><span class="ico" style="width:18px;height:18px;font-size:11px">${o.ico}</span>${o.lvl}</span></td>
+      <td class="num">${range}</td><td class="num">${ex}</td><td>${o.do}</td></tr>`;
+  }).join("");
+}
+function ovCheck() {
+  ovLevelsTable();
+  const c = CHEM[$("ovChem").value], v = parseFloat($("ovV").value), puff = $("ovPuff").value === "1";
+  let html = "";
+  if (puff) {
+    html = `<div class="status crit"><div class="ico" aria-hidden="true">✕</div><div><b>Treat this pack as damaged</b>Move it outside or into a fire-safe container right away and don't charge or use it again. Once it's cool and stable, discharge it slowly and take it to a battery recycling drop-off.</div></div>`;
+  } else if (!isNaN(v)) {
+    const over = v - c.full, o = OV.find(o => over > o.lo && over <= o.hi) || OV[0];
+    const msg = over <= 0 ? `${f(v)} V is at or below ${c.name.split(" ")[0]} full (${f(c.full)} V).`
+      : `${f(v)} V is ${f(over)} V over ${c.name.split(" ")[0]} full (${f(c.full)} V).`;
+    const hint = c.full === 4.20 && v > 4.30 && v <= 4.40 ? " That's what a LiHV setting gives a normal LiPo. Check the chemistry setting." : "";
+    html = `<div class="status ${o.cls}"><div class="ico" aria-hidden="true">${o.ico}</div><div><b>${o.lvl}: ${msg}</b>${o.do}${hint}</div></div>`;
+  } else {
+    html = `<div class="status good" style="opacity:.8"><div class="ico" aria-hidden="true">i</div><div><b>Enter the highest cell voltage</b>Read it with a cell checker or on the charger's cell-voltage screen.</div></div>`;
+  }
+  $("ovStatus").innerHTML = html;
+}
+$("ovChem").value = $("chem").value;
+["ovChem","ovV","ovPuff"].forEach(id => $(id).addEventListener("input", ovCheck));
+$("chem").addEventListener("input", () => { if (!CHEM[$("chem").value].nimh) { $("ovChem").value = $("chem").value; ovCheck(); } });
+$("par").addEventListener("input", calc);
+ovCheck();
+
+$("themeBtn").addEventListener("click", () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+});
+calc();
+</script>
+</body>
+</html>
